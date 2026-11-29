@@ -1,62 +1,64 @@
 {
   "version": "v2_multisector",
-  "date": "2026-11-27",
-  "updated_at": "2026-11-27 13:45",
+  "date": "2026-11-29",
+  "updated_at": "2026-11-29 21:33",
   "count": 35,
   "hot_sectors": [
-    "HEALTHCARE (RS: +23.6%)",
-    "HIGH_BETA_GROWTH (RS: +22.3%)",
-    "DEFENSIVE_STAPLES (RS: +19.9%)"
+    "HIGH_BETA_GROWTH (RS: +18.6%)",
+    "DEFENSIVE_STAPLES (RS: +18.4%)",
+    "FINANCIALS (RS: +17.6%)"
   ],
   "sector_avg_rs": {
-    "SOFTWARE_CLOUD": 14.28,
-    "FINANCIALS": 19.0,
-    "HEALTHCARE": 23.56,
-    "DEFENSIVE_STAPLES": 19.87,
-    "CONSUMER_RETAIL": 17.53,
-    "HIGH_BETA_GROWTH": 22.29
+    "SOFTWARE_CLOUD": 13.79,
+    "FINANCIALS": 17.59,
+    "HEALTHCARE": 17.29,
+    "DEFENSIVE_STAPLES": 18.42,
+    "CONSUMER_RETAIL": 16.52,
+    "HIGH_BETA_GROWTH": 18.6
   },
   "top_rs_added": [
     "REGN",
-    "KO",
     "DIS",
+    "KO",
     "SPOT",
+    "ABNB",
     "RCL",
     "DAL"
   ],
   "top_5_rs": [
-    "COST (+21.1%)",
-    "REGN (+35.9%)",
-    "MA (+23.1%)",
-    "V (+21.5%)",
-    "KO (+18.6%)"
+    "COST (+20.6%)",
+    "REGN (+36.1%)",
+    "MA (+21.2%)",
+    "V (+20.3%)",
+    "DIS (+23.9%)"
   ],
   "sectors": {
     "DEFENSIVE_STAPLES": 2,
     "HEALTHCARE": 4,
     "FINANCIALS": 3,
-    "CONSUMER_RETAIL": 3,
-    "HIGH_BETA_GROWTH": 1,
+    "CONSUMER_RETAIL": 4,
     "SOFTWARE_CLOUD": 7,
+    "HIGH_BETA_GROWTH": 1,
     "SEMICONDUCTORS": 7,
     "CYBERSECURITY": 3,
-    "AI_POWER_INFRA": 5
+    "AI_POWER_INFRA": 4
   },
   "watchlist": [
     "COST",
     "REGN",
     "MA",
     "V",
-    "KO",
     "DIS",
+    "KO",
     "ABBV",
     "LLY",
-    "SPOT",
     "AAPL",
-    "VRTX",
+    "SPOT",
     "SPGI",
+    "ABNB",
     "RCL",
     "DAL",
+    "ISRG",
     "NVDA",
     "AVGO",
     "AMD",
@@ -76,8 +78,7 @@
     "ETN",
     "CAT",
     "GE",
-    "PWR",
-    "URI"
+    "PWR"
   ],
   "from_cache": false
 }
