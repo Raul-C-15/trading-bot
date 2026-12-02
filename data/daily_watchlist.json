@@ -1,69 +1,68 @@
 {
   "version": "v2_multisector",
-  "date": "2026-12-01",
-  "updated_at": "2026-12-01 13:46",
+  "date": "2026-12-02",
+  "updated_at": "2026-12-02 13:45",
   "count": 35,
   "hot_sectors": [
-    "HEALTHCARE (RS: +16.0%)",
-    "CONSUMER_RETAIL (RS: +15.7%)",
-    "HIGH_BETA_GROWTH (RS: +15.7%)"
+    "HEALTHCARE (RS: +17.1%)",
+    "CONSUMER_RETAIL (RS: +16.2%)",
+    "HIGH_BETA_GROWTH (RS: +15.1%)"
   ],
   "sector_avg_rs": {
-    "SOFTWARE_CLOUD": 10.19,
-    "INDUSTRIALS_POWER": 10.21,
-    "FINANCIALS": 14.87,
-    "HEALTHCARE": 15.96,
-    "DEFENSIVE_STAPLES": 14.25,
-    "CONSUMER_RETAIL": 15.7,
-    "HIGH_BETA_GROWTH": 15.66
+    "SOFTWARE_CLOUD": 9.61,
+    "INDUSTRIALS_POWER": 7.69,
+    "FINANCIALS": 12.24,
+    "HEALTHCARE": 17.13,
+    "DEFENSIVE_STAPLES": 9.87,
+    "CONSUMER_RETAIL": 16.2,
+    "HIGH_BETA_GROWTH": 15.07
   },
   "top_rs_added": [
     "DIS",
     "REGN",
-    "KO",
-    "SPOT",
     "ABNB",
     "RCL",
+    "SPOT",
+    "KO",
     "DAL"
   ],
   "top_5_rs": [
-    "COST (+17.1%)",
-    "DIS (+24.2%)",
-    "MA (+18.7%)",
-    "V (+18.0%)",
-    "REGN (+26.4%)"
+    "DIS (+24.9%)",
+    "REGN (+26.2%)",
+    "COST (+13.9%)",
+    "MA (+16.3%)",
+    "V (+14.8%)"
   ],
   "sectors": {
-    "DEFENSIVE_STAPLES": 3,
     "CONSUMER_RETAIL": 4,
+    "HEALTHCARE": 3,
+    "DEFENSIVE_STAPLES": 3,
     "FINANCIALS": 3,
-    "HEALTHCARE": 4,
     "SOFTWARE_CLOUD": 7,
     "HIGH_BETA_GROWTH": 1,
     "INDUSTRIALS_POWER": 1,
     "SEMICONDUCTORS": 7,
     "CYBERSECURITY": 3,
-    "AI_POWER_INFRA": 2
+    "AI_POWER_INFRA": 3
   },
   "watchlist": [
-    "COST",
     "DIS",
+    "REGN",
+    "COST",
     "MA",
     "V",
-    "REGN",
-    "ABBV",
-    "WMT",
-    "KO",
     "AAPL",
-    "LLY",
-    "SPOT",
     "ABNB",
-    "LMT",
+    "ABBV",
     "RCL",
+    "SPOT",
+    "LLY",
+    "KO",
+    "WMT",
+    "LMT",
     "SPGI",
-    "DAL",
-    "ISRG",
     "AMZN",
+    "DAL",
     "NVDA",
     "AVGO",
     "AMD",
@@ -80,7 +79,8 @@
     "CRWD",
     "FTNT",
     "ETN",
-    "CAT"
+    "CAT",
+    "GE"
   ],
   "from_cache": false
 }
