@@ -1,68 +1,71 @@
 {
   "version": "v2_multisector",
-  "date": "2026-12-02",
-  "updated_at": "2026-12-02 13:45",
+  "date": "2026-12-03",
+  "updated_at": "2026-12-03 13:45",
   "count": 35,
   "hot_sectors": [
-    "HEALTHCARE (RS: +17.1%)",
-    "CONSUMER_RETAIL (RS: +16.2%)",
-    "HIGH_BETA_GROWTH (RS: +15.1%)"
+    "CONSUMER_RETAIL (RS: +20.2%)",
+    "HIGH_BETA_GROWTH (RS: +19.1%)",
+    "HEALTHCARE (RS: +17.3%)"
   ],
   "sector_avg_rs": {
-    "SOFTWARE_CLOUD": 9.61,
-    "INDUSTRIALS_POWER": 7.69,
-    "FINANCIALS": 12.24,
-    "HEALTHCARE": 17.13,
-    "DEFENSIVE_STAPLES": 9.87,
-    "CONSUMER_RETAIL": 16.2,
-    "HIGH_BETA_GROWTH": 15.07
+    "SOFTWARE_CLOUD": 9.84,
+    "INDUSTRIALS_POWER": 7.53,
+    "FINANCIALS": 16.64,
+    "HEALTHCARE": 17.28,
+    "DEFENSIVE_STAPLES": 12.01,
+    "CONSUMER_RETAIL": 20.21,
+    "HIGH_BETA_GROWTH": 19.14,
+    "ENERGY_MATERIALS": 6.74
   },
   "top_rs_added": [
-    "DIS",
     "REGN",
-    "ABNB",
-    "RCL",
+    "DIS",
     "SPOT",
+    "ABNB",
     "KO",
-    "DAL"
+    "RCL",
+    "CVX"
   ],
   "top_5_rs": [
-    "DIS (+24.9%)",
-    "REGN (+26.2%)",
-    "COST (+13.9%)",
-    "MA (+16.3%)",
-    "V (+14.8%)"
+    "COST (+17.2%)",
+    "REGN (+28.8%)",
+    "MA (+20.1%)",
+    "DIS (+24.7%)",
+    "V (+19.1%)"
   ],
   "sectors": {
-    "CONSUMER_RETAIL": 4,
-    "HEALTHCARE": 3,
     "DEFENSIVE_STAPLES": 3,
+    "HEALTHCARE": 4,
     "FINANCIALS": 3,
+    "CONSUMER_RETAIL": 3,
     "SOFTWARE_CLOUD": 7,
     "HIGH_BETA_GROWTH": 1,
+    "ENERGY_MATERIALS": 1,
     "INDUSTRIALS_POWER": 1,
     "SEMICONDUCTORS": 7,
     "CYBERSECURITY": 3,
-    "AI_POWER_INFRA": 3
+    "AI_POWER_INFRA": 2
   },
   "watchlist": [
-    "DIS",
-    "REGN",
     "COST",
+    "REGN",
     "MA",
+    "DIS",
     "V",
     "AAPL",
-    "ABNB",
-    "ABBV",
-    "RCL",
     "SPOT",
+    "ABBV",
+    "ABNB",
     "LLY",
     "KO",
-    "WMT",
-    "LMT",
     "SPGI",
+    "RCL",
+    "WMT",
+    "CVX",
+    "LMT",
+    "VRTX",
     "AMZN",
-    "DAL",
     "NVDA",
     "AVGO",
     "AMD",
@@ -79,8 +82,7 @@
     "CRWD",
     "FTNT",
     "ETN",
-    "CAT",
-    "GE"
+    "CAT"
   ],
   "from_cache": false
 }
