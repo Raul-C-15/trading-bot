@@ -1,21 +1,21 @@
 {
   "version": "v2_multisector",
-  "date": "2026-12-10",
-  "updated_at": "2026-12-10 13:45",
+  "date": "2026-12-11",
+  "updated_at": "2026-12-11 13:46",
   "count": 35,
   "hot_sectors": [
-    "HIGH_BETA_GROWTH (RS: +22.6%)",
-    "HEALTHCARE (RS: +22.1%)",
-    "FINANCIALS (RS: +19.0%)"
+    "HEALTHCARE (RS: +25.9%)",
+    "HIGH_BETA_GROWTH (RS: +24.6%)",
+    "FINANCIALS (RS: +20.0%)"
   ],
   "sector_avg_rs": {
-    "SOFTWARE_CLOUD": 12.57,
-    "INDUSTRIALS_POWER": 13.36,
-    "FINANCIALS": 19.04,
-    "HEALTHCARE": 22.09,
-    "DEFENSIVE_STAPLES": 13.65,
-    "CONSUMER_RETAIL": 17.08,
-    "HIGH_BETA_GROWTH": 22.55
+    "INDUSTRIALS_POWER": 16.35,
+    "FINANCIALS": 19.97,
+    "HEALTHCARE": 25.85,
+    "DEFENSIVE_STAPLES": 15.32,
+    "SOFTWARE_CLOUD": 17.11,
+    "CONSUMER_RETAIL": 18.87,
+    "HIGH_BETA_GROWTH": 24.6
   },
   "top_rs_added": [
     "REGN",
@@ -23,29 +23,29 @@
     "SPOT",
     "KO",
     "ABNB",
+    "HD",
     "RCL",
     "IBM",
-    "HD",
     "CSCO"
   ],
   "top_5_rs": [
-    "REGN (+42.0%)",
-    "DIS (+24.4%)",
-    "MA (+21.5%)",
-    "V (+20.6%)",
-    "COST (+17.3%)"
+    "REGN (+40.7%)",
+    "DIS (+26.9%)",
+    "MA (+23.0%)",
+    "V (+21.5%)",
+    "COST (+18.3%)"
   ],
   "sectors": {
-    "HEALTHCARE": 4,
+    "HEALTHCARE": 3,
     "CONSUMER_RETAIL": 4,
     "FINANCIALS": 3,
     "DEFENSIVE_STAPLES": 3,
-    "HIGH_BETA_GROWTH": 1,
     "INDUSTRIALS_POWER": 2,
+    "HIGH_BETA_GROWTH": 1,
     "SOFTWARE_CLOUD": 7,
     "SEMICONDUCTORS": 7,
     "CYBERSECURITY": 3,
-    "AI_POWER_INFRA": 1
+    "AI_POWER_INFRA": 2
   },
   "watchlist": [
     "REGN",
@@ -53,22 +53,19 @@
     "MA",
     "V",
     "COST",
+    "LMT",
     "ABBV",
     "SPOT",
-    "LMT",
-    "LLY",
     "KO",
-    "SPGI",
-    "ABNB",
-    "AAPL",
-    "RCL",
-    "WMT",
     "RTX",
-    "IBM",
+    "LLY",
+    "ABNB",
+    "SPGI",
+    "WMT",
     "HD",
+    "RCL",
+    "IBM",
     "CSCO",
-    "VRTX",
-    "AMZN",
     "NVDA",
     "AVGO",
     "AMD",
@@ -77,12 +74,15 @@
     "KLAC",
     "LRCX",
     "MSFT",
+    "AAPL",
     "GOOGL",
+    "AMZN",
     "META",
     "PANW",
     "CRWD",
     "FTNT",
-    "ETN"
+    "ETN",
+    "CAT"
   ],
   "from_cache": false
 }
