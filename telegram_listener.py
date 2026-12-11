@@ -259,9 +259,27 @@ class TelegramListener:
             m = fetch_market_regime(config.BENCHMARK_TICKER)
             regime = m.get("regime", "N/A")
             spy_price = m.get("price", 0.0)
+            spy_sma50 = m.get("sma_50", 0.0)
             spy_sma200 = m.get("sma_200", 0.0)
+            qqq_price = m.get("qqq_price", 0.0)
+            qqq_sma50 = m.get("qqq_sma_50", 0.0)
             vix_val = m.get("vix", 0.0)
             risk_mult = m.get("risk_multiplier", 1.0) * 100
+
+            qqq_line = (
+                f"🔹 *QQQ:* `${qqq_price:.2f}` (SMA 50: `${qqq_sma50:.2f}`)\n"
+                if qqq_price > 0
+                else ""
+            )
+            bearish_note = ""
+            if not m.get("is_bullish", True):
+                reasons_txt = "; ".join(m.get("bearish_reasons") or []) or "Indici în corecție / VIX ridicat"
+                unlock_txt = m.get("unlock_summary") or f"SPY > `${spy_sma200:.2f}` și VIX < `25.0`"
+                bearish_note = (
+                    f"\n🛡️ *Cumpărări Noi:* `PAUZĂ DEFENSIVĂ (100% Cash)`\n"
+                    f"⚠️ *Motiv:* {reasons_txt}\n"
+                    f"🔓 *Deblocare automată:* {unlock_txt}\n"
+                )
 
             msg = (
                 f"📊 *STATUS PORTOFOLIU & PIAȚĂ*\n\n"
@@ -270,9 +288,11 @@ class TelegramListener:
                 f"💵 *Cash Disponibil:* `${summary['cash']:,.2f}`\n"
                 f"📂 *Poziții Deschise:* `{len(open_pos)}` (Risc activ: `{active_risk}/{config.MAX_OPEN_POSITIONS}`)\n\n"
                 f"📈 *Regim Piață:* `{regime}` (Risc: `{risk_mult:.0f}%`)\n"
-                f"🔹 *SPY:* `${spy_price:.2f}` (SMA 200: `${spy_sma200:.2f}`)\n"
+                f"🔹 *SPY:* `${spy_price:.2f}` (SMA 50: `${spy_sma50:.2f}` | SMA 200: `${spy_sma200:.2f}`)\n"
+                f"{qqq_line}"
                 f"🔹 *Volatilitate VIX:* `{vix_val:.1f}`\n"
                 f"⚙️ *Auto-Trade:* `{'ACTIVAT' if config.AUTO_TRADE else 'DEZACTIVAT (Confirmare 1-Click)'}`"
+                f"{bearish_note}"
             )
             send_telegram_message(msg, reply_markup=QUICK_MENU_MARKUP)
         except Exception as e:
@@ -360,8 +380,22 @@ class TelegramListener:
                 from scheduler import run_automated_scan
                 found = run_automated_scan(self.trader)
                 if not found:
+                    scan_msg = "✅ *Scanare finalizată:* Niciun semnal nou de cumpărare în acest moment (niciun lider Stage 2 nu se află în zona ideală de Pullback azi)."
+                    try:
+                        from data_loader import fetch_market_regime
+                        m = fetch_market_regime(config.BENCHMARK_TICKER)
+                        if not m.get("is_bullish", True):
+                            reasons_txt = "; ".join(m.get("bearish_reasons") or []) or "Piață în corecție"
+                            unlock_txt = m.get("unlock_summary") or f"SPY > `${m.get('sma_200', 0):.2f}` și VIX < `25.0`"
+                            scan_msg = (
+                                f"🛡️ *Scanare oprită preventiv — Piață în Regim BEARISH (100% Cash)*\n\n"
+                                f"⚠️ *Motiv:* {reasons_txt}\n"
+                                f"🔓 *Reluare automată cumpărări când:* {unlock_txt}"
+                            )
+                    except Exception:
+                        pass
                     send_telegram_message(
-                        "✅ *Scanare finalizată:* Niciun semnal nou de cumpărare în acest moment (filtrele de risc și trend sunt active).",
+                        scan_msg,
                         reply_markup=QUICK_MENU_MARKUP,
                     )
             except Exception as e:

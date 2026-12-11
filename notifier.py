@@ -38,7 +38,12 @@ def load_telegram_state() -> dict:
         return {"pending_signals": {}, "alerted_today": {}, "last_update_id": 0, "auto_trade": config.AUTO_TRADE}
 
 
-def save_telegram_state(alerted_today: dict = None, last_update_id: int = None, auto_trade: bool = None) -> None:
+def save_telegram_state(
+    alerted_today: dict = None,
+    last_update_id: int = None,
+    auto_trade: bool = None,
+    last_market_regime: str = None,
+) -> None:
     """Salveaza starea Telegram pe disc pentru persistenta intre rularile Cloud / GitHub Actions."""
     try:
         STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
@@ -74,6 +79,8 @@ def save_telegram_state(alerted_today: dict = None, last_update_id: int = None, 
             current["auto_trade"] = bool(auto_trade)
         elif "auto_trade" not in current:
             current["auto_trade"] = bool(config.AUTO_TRADE)
+        if last_market_regime is not None:
+            current["last_market_regime"] = str(last_market_regime)
 
         with open(STATE_FILE, "w", encoding="utf-8") as f:
             json.dump(current, f, indent=2, ensure_ascii=False)

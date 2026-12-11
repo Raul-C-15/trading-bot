@@ -53,6 +53,55 @@ def sync_state_to_git():
         pass
 
 
+def _check_and_notify_regime_transition(market: dict) -> None:
+    """
+    Detecteaza tranzitiile de regim ale pietei (ex: BEARISH -> CAUTIOUS_UPTREND / POWER_TREND
+    sau invers) si trimite automat o notificare clara pe Telegram.
+    """
+    curr_regime = market.get("regime", "")
+    if not curr_regime:
+        return
+
+    state = load_telegram_state()
+    prev_regime = state.get("last_market_regime")
+
+    if not prev_regime:
+        save_telegram_state(last_market_regime=curr_regime)
+        return
+
+    if prev_regime == curr_regime:
+        return
+
+    save_telegram_state(last_market_regime=curr_regime)
+
+    spy_p = market.get("price", 0.0)
+    sma50 = market.get("sma_50", 0.0)
+    sma200 = market.get("sma_200", 0.0)
+    vix_v = market.get("vix", 0.0)
+    risk_pct = market.get("risk_multiplier", 0.0) * 100.0
+
+    if prev_regime == "BEARISH" and curr_regime in ("CAUTIOUS_UPTREND", "POWER_TREND"):
+        send_telegram_message(
+            f"🟢 *SCHIMBARE REGIM PIAȚĂ: IEȘIRE DIN CORECȚIE!*\n\n"
+            f"📈 *Tranziție:* `{prev_regime}` ➡️ `{curr_regime}`\n"
+            f"🔹 *SPY:* `${spy_p:.2f}` (SMA 50: `${sma50:.2f}` | SMA 200: `${sma200:.2f}`)\n"
+            f"🔹 *VIX:* `{vix_v:.1f}` | *Risc Activ:* `{risk_pct:.0f}%`\n\n"
+            f"🚀 _Bursa a ieșit din zona defensivă! Botul reia automat deschiderea pozițiilor Long pe liderii Stage 2._",
+            reply_markup=QUICK_MENU_MARKUP,
+        )
+    elif curr_regime == "BEARISH" and prev_regime in ("CAUTIOUS_UPTREND", "POWER_TREND"):
+        reasons = "; ".join(market.get("bearish_reasons") or []) or "Indici sub mediile majore / VIX ridicat"
+        unlock = market.get("unlock_summary") or f"SPY > `${sma200:.2f}` și VIX < `25.0`"
+        send_telegram_message(
+            f"🛡️ *PROTECȚIE CAPITAL ACTIVATĂ: PIAȚĂ ÎN REGIM BEARISH*\n\n"
+            f"📉 *Tranziție:* `{prev_regime}` ➡️ `BEARISH (Risc 0%)`\n"
+            f"⚠️ *Motiv:* {reasons}\n"
+            f"🔓 *Deblocare automată când:* {unlock}\n\n"
+            f"💵 _Intrările noi Long sunt puse pe pauză pentru protejarea capitalului în Cash. Pozițiile deja deschise rămân protejate la 60s._",
+            reply_markup=QUICK_MENU_MARKUP,
+        )
+
+
 def is_us_power_hour(trader: AlpacaTrader) -> bool:
     """
     Returneaza True daca ne aflam in ultima ora a bursei SUA (15:00 - 16:00 ET / 22:00 - 23:00 RO),
@@ -124,12 +173,14 @@ def run_automated_scan(trader: AlpacaTrader):
     # 1.5. Verificare Regim de Piata Multi-Tier pe lumanari inchise (SPY + QQQ + VIX)
     try:
         market = fetch_market_regime(config.BENCHMARK_TICKER)
+        _check_and_notify_regime_transition(market)
         if not market["is_bullish"]:
             print(
                 f"[{now_str}] ⚠️ Piata este in regim defensiv BEARISH "
                 f"(SPY=${market['price']} | SMA50=${market.get('sma_50', 0)} | SMA200=${market['sma_200']} | VIX={market.get('vix', 0)}). "
                 f"Capital protejat 100% in Cash."
             )
+            sync_state_to_git()
             return 0
         regime = market.get("regime", "POWER_TREND")
         risk_mult = market.get("risk_multiplier", 1.0)
@@ -273,8 +324,10 @@ def run_premarket_briefing(trader: AlpacaTrader):
         pass
 
     regime_str = "N/A"
+    m = {}
     try:
         m = fetch_market_regime(config.BENCHMARK_TICKER)
+        _check_and_notify_regime_transition(m)
         regime_str = (
             f"`{m.get('regime', 'N/A')}` (SPY `${m.get('price', 0):.2f}` | "
             f"VIX `{m.get('vix', 0):.1f}` | Risc `{m.get('risk_multiplier', 1)*100:.0f}%`)"
@@ -295,6 +348,20 @@ def run_premarket_briefing(trader: AlpacaTrader):
 
     earn_block = ("\n" + "\n".join(earnings_warnings) + "\n") if earnings_warnings else ""
 
+    if m and not m.get("is_bullish", True):
+        reasons_txt = "; ".join(m.get("bearish_reasons") or []) or "Indici în corecție / VIX ridicat"
+        unlock_txt = m.get("unlock_summary") or f"SPY > `${m.get('sma_200', 0):.2f}` și VIX < `25.0`"
+        action_footer = (
+            f"🛡️ *Cumpărări Noi Azi:* `SUSPENDATE (Protecție 100% Cash)`\n"
+            f"⚠️ *Motiv:* {reasons_txt}\n"
+            f"🔓 *Deblocare automată când:* {unlock_txt}\n\n"
+            f"⏱️ _Botul rămâne activ în gardă și te va anunța automat imediat ce piața iese din corecție!_"
+        )
+    else:
+        action_footer = (
+            f"⏱️ _Scanarea începe după Buffer-ul de Deschidere (16:45 RO), la fiecare {config.SCAN_INTERVAL_MINUTES} minute!_"
+        )
+
     send_telegram_message(
         f"🌅 *BRIEFING PRE-MARKET — DESCHIDEREA BURSEI SUA*\n\n"
         f"💰 *Portofoliu:* `${summary['portfolio_value']:,.2f}` (Cash: `${summary['cash']:,.2f}`)\n"
@@ -302,7 +369,7 @@ def run_premarket_briefing(trader: AlpacaTrader):
         f"📊 *Regim Piață:* {regime_str}\n"
         f"{earn_block}"
         f"🌟 *Top Lideri Monitorizați Azi:* `{wl_preview}...`\n\n"
-        f"⏱️ _Scanarea începe după Buffer-ul de Deschidere (16:45 RO), la fiecare {config.SCAN_INTERVAL_MINUTES} minute!_",
+        f"{action_footer}",
         reply_markup=QUICK_MENU_MARKUP,
     )
     ALERTED_TODAY["_PREMARKET_SENT_"] = today_str

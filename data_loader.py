@@ -214,6 +214,8 @@ def fetch_market_regime(benchmark: str = "SPY", period: str = "2y") -> dict:
     pct_from_sma50 = ((current_price - sma_50) / sma_50) * 100.0 if sma_50 > 0 else 0.0
 
     qqq_bullish = True
+    qqq_price = 0.0
+    qqq_sma50 = 0.0
     try:
         qqq_ticker = getattr(config, "SECONDARY_BENCHMARK", "QQQ")
         qqq_df = _download_raw_ohlcv(qqq_ticker, period="1y", closed_only=True)
@@ -237,6 +239,26 @@ def fetch_market_regime(benchmark: str = "SPY", period: str = "2y") -> dict:
     vix_bearish = float(getattr(config, "VIX_BEARISH_THRESHOLD", 25.0))
     vix_power = float(getattr(config, "VIX_POWER_TREND_MAX", 21.5))
 
+    bearish_reasons = []
+    unlock_targets = []
+    if not spy_above_200:
+        bearish_reasons.append(f"SPY `${current_price:.2f}` <= SMA 200 `${sma_200:.2f}`")
+        unlock_targets.append(f"SPY > `${sma_200:.2f}`")
+    if vix_level >= vix_bearish:
+        bearish_reasons.append(f"VIX `{vix_level:.1f}` >= `{vix_bearish:.1f}`")
+        unlock_targets.append(f"VIX < `{vix_bearish:.1f}`")
+    if (not spy_above_50) and (not qqq_bullish):
+        if qqq_price > 0 and qqq_sma50 > 0:
+            bearish_reasons.append(
+                f"SPY `${current_price:.2f}` < SMA 50 `${sma_50:.2f}` și QQQ `${qqq_price:.2f}` < SMA 50 `${qqq_sma50:.2f}`"
+            )
+            unlock_targets.append(
+                f"SPY >= `${sma_50:.2f}` sau QQQ >= `${qqq_sma50 * 0.995:.2f}`"
+            )
+        else:
+            bearish_reasons.append(f"SPY `${current_price:.2f}` < SMA 50 `${sma_50:.2f}`")
+            unlock_targets.append(f"SPY >= `${sma_50:.2f}`")
+
     if (not spy_above_200) or (vix_level >= vix_bearish) or ((not spy_above_50) and (not qqq_bullish)):
         regime = "BEARISH"
         is_bullish = False
@@ -258,6 +280,8 @@ def fetch_market_regime(benchmark: str = "SPY", period: str = "2y") -> dict:
         "price": round(current_price, 2),
         "sma_200": round(sma_200, 2),
         "sma_50": round(sma_50, 2),
+        "qqq_price": round(qqq_price, 2),
+        "qqq_sma_50": round(qqq_sma50, 2),
         "is_bullish": is_bullish,
         "regime": regime,
         "qqq_bullish": qqq_bullish,
@@ -266,6 +290,8 @@ def fetch_market_regime(benchmark: str = "SPY", period: str = "2y") -> dict:
         "max_positions_allowed": max_positions_allowed,
         "pct_from_sma": round(pct_from_sma200, 2),
         "pct_from_sma50": round(pct_from_sma50, 2),
+        "bearish_reasons": bearish_reasons,
+        "unlock_summary": " + ".join(unlock_targets) if unlock_targets else "",
         "as_of": pd.Timestamp(df.index[-1]).strftime("%Y-%m-%d")
     }
 
