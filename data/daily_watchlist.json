@@ -1,68 +1,61 @@
 {
   "version": "v2_multisector",
-  "date": "2026-12-15",
-  "updated_at": "2026-12-15 13:46",
+  "date": "2026-12-16",
+  "updated_at": "2026-12-16 13:45",
   "count": 35,
   "hot_sectors": [
-    "HIGH_BETA_GROWTH (RS: +24.7%)",
-    "HEALTHCARE (RS: +22.6%)",
-    "FINANCIALS (RS: +21.3%)"
+    "HEALTHCARE (RS: +26.8%)",
+    "HIGH_BETA_GROWTH (RS: +25.2%)",
+    "CONSUMER_RETAIL (RS: +19.6%)"
   ],
   "sector_avg_rs": {
-    "SOFTWARE_CLOUD": 16.85,
-    "INDUSTRIALS_POWER": 17.06,
-    "FINANCIALS": 21.3,
-    "HEALTHCARE": 22.56,
-    "DEFENSIVE_STAPLES": 12.75,
-    "CONSUMER_RETAIL": 18.3,
-    "HIGH_BETA_GROWTH": 24.74
+    "SOFTWARE_CLOUD": 16.87,
+    "INDUSTRIALS_POWER": 14.55,
+    "FINANCIALS": 19.34,
+    "HEALTHCARE": 26.78,
+    "CONSUMER_RETAIL": 19.6,
+    "HIGH_BETA_GROWTH": 25.19
   },
   "top_rs_added": [
-    "DIS",
     "REGN",
+    "DIS",
     "SPOT",
     "ABNB",
-    "HD",
     "CSCO",
     "IBM",
     "RCL"
   ],
   "top_5_rs": [
-    "DIS (+29.6%)",
-    "REGN (+39.8%)",
-    "V (+21.1%)",
-    "MA (+21.6%)",
-    "LMT (+20.4%)"
+    "REGN (+37.4%)",
+    "DIS (+28.9%)",
+    "MA (+19.8%)",
+    "V (+18.9%)",
+    "SPOT (+25.2%)"
   ],
   "sectors": {
-    "CONSUMER_RETAIL": 4,
-    "HEALTHCARE": 3,
-    "FINANCIALS": 2,
-    "INDUSTRIALS_POWER": 2,
-    "DEFENSIVE_STAPLES": 2,
+    "HEALTHCARE": 2,
+    "CONSUMER_RETAIL": 3,
+    "FINANCIALS": 5,
     "HIGH_BETA_GROWTH": 1,
+    "INDUSTRIALS_POWER": 2,
     "SOFTWARE_CLOUD": 7,
     "SEMICONDUCTORS": 7,
     "CYBERSECURITY": 3,
-    "AI_POWER_INFRA": 4
+    "AI_POWER_INFRA": 5
   },
   "watchlist": [
-    "DIS",
     "REGN",
-    "V",
+    "DIS",
     "MA",
+    "V",
+    "SPOT",
     "LMT",
     "RTX",
-    "COST",
-    "SPOT",
     "LLY",
     "ABNB",
-    "WMT",
-    "HD",
     "CSCO",
     "IBM",
     "RCL",
-    "VRTX",
     "META",
     "NVDA",
     "AVGO",
@@ -81,7 +74,11 @@
     "ETN",
     "CAT",
     "GE",
-    "PWR"
+    "PWR",
+    "URI",
+    "JPM",
+    "GS",
+    "AXP"
   ],
   "from_cache": false
 }
