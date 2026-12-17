@@ -1,44 +1,46 @@
 {
   "version": "v2_multisector",
-  "date": "2026-12-16",
-  "updated_at": "2026-12-16 13:45",
+  "date": "2026-12-17",
+  "updated_at": "2026-12-17 13:46",
   "count": 35,
   "hot_sectors": [
-    "HEALTHCARE (RS: +26.8%)",
-    "HIGH_BETA_GROWTH (RS: +25.2%)",
-    "CONSUMER_RETAIL (RS: +19.6%)"
+    "HEALTHCARE (RS: +35.8%)",
+    "HIGH_BETA_GROWTH (RS: +23.6%)",
+    "CONSUMER_RETAIL (RS: +21.7%)"
   ],
   "sector_avg_rs": {
-    "SOFTWARE_CLOUD": 16.87,
-    "INDUSTRIALS_POWER": 14.55,
-    "FINANCIALS": 19.34,
-    "HEALTHCARE": 26.78,
-    "CONSUMER_RETAIL": 19.6,
-    "HIGH_BETA_GROWTH": 25.19
+    "SOFTWARE_CLOUD": 21.58,
+    "INDUSTRIALS_POWER": 8.73,
+    "FINANCIALS": 19.16,
+    "SEMICONDUCTORS": 10.55,
+    "HEALTHCARE": 35.78,
+    "CONSUMER_RETAIL": 21.67,
+    "HIGH_BETA_GROWTH": 23.55
   },
   "top_rs_added": [
     "REGN",
     "DIS",
     "SPOT",
+    "PLTR",
     "ABNB",
     "CSCO",
     "IBM",
-    "RCL"
+    "SNPS"
   ],
   "top_5_rs": [
-    "REGN (+37.4%)",
-    "DIS (+28.9%)",
-    "MA (+19.8%)",
-    "V (+18.9%)",
-    "SPOT (+25.2%)"
+    "REGN (+35.8%)",
+    "DIS (+25.5%)",
+    "MA (+19.6%)",
+    "V (+18.8%)",
+    "SPOT (+23.6%)"
   ],
   "sectors": {
-    "HEALTHCARE": 2,
-    "CONSUMER_RETAIL": 3,
+    "HEALTHCARE": 3,
+    "CONSUMER_RETAIL": 2,
     "FINANCIALS": 5,
     "HIGH_BETA_GROWTH": 1,
-    "INDUSTRIALS_POWER": 2,
     "SOFTWARE_CLOUD": 7,
+    "INDUSTRIALS_POWER": 2,
     "SEMICONDUCTORS": 7,
     "CYBERSECURITY": 3,
     "AI_POWER_INFRA": 5
@@ -49,25 +51,22 @@
     "MA",
     "V",
     "SPOT",
-    "LMT",
-    "RTX",
-    "LLY",
+    "PLTR",
     "ABNB",
     "CSCO",
     "IBM",
-    "RCL",
+    "RTX",
     "META",
+    "SNPS",
     "NVDA",
     "AVGO",
     "AMD",
     "TSM",
     "ANET",
     "KLAC",
-    "LRCX",
     "MSFT",
     "AAPL",
     "GOOGL",
-    "AMZN",
     "PANW",
     "CRWD",
     "FTNT",
@@ -76,9 +75,12 @@
     "GE",
     "PWR",
     "URI",
+    "LMT",
     "JPM",
     "GS",
-    "AXP"
+    "AXP",
+    "LLY",
+    "ISRG"
   ],
   "from_cache": false
 }
