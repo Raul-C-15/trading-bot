@@ -1,72 +1,70 @@
 {
   "version": "v2_multisector",
-  "date": "2026-12-17",
-  "updated_at": "2026-12-17 13:46",
+  "date": "2026-12-18",
+  "updated_at": "2026-12-18 13:45",
   "count": 35,
   "hot_sectors": [
-    "HEALTHCARE (RS: +35.8%)",
-    "HIGH_BETA_GROWTH (RS: +23.6%)",
-    "CONSUMER_RETAIL (RS: +21.7%)"
+    "HEALTHCARE (RS: +33.7%)",
+    "CONSUMER_RETAIL (RS: +19.3%)",
+    "SOFTWARE_CLOUD (RS: +18.6%)"
   ],
   "sector_avg_rs": {
-    "SOFTWARE_CLOUD": 21.58,
-    "INDUSTRIALS_POWER": 8.73,
-    "FINANCIALS": 19.16,
-    "SEMICONDUCTORS": 10.55,
-    "HEALTHCARE": 35.78,
-    "CONSUMER_RETAIL": 21.67,
-    "HIGH_BETA_GROWTH": 23.55
+    "SOFTWARE_CLOUD": 18.55,
+    "INDUSTRIALS_POWER": 5.81,
+    "FINANCIALS": 15.33,
+    "SEMICONDUCTORS": 9.73,
+    "HEALTHCARE": 33.73,
+    "CONSUMER_RETAIL": 19.26
   },
   "top_rs_added": [
     "REGN",
     "DIS",
-    "SPOT",
     "PLTR",
     "ABNB",
     "CSCO",
     "IBM",
-    "SNPS"
+    "SNPS",
+    "TXN"
   ],
   "top_5_rs": [
-    "REGN (+35.8%)",
-    "DIS (+25.5%)",
-    "MA (+19.6%)",
-    "V (+18.8%)",
-    "SPOT (+23.6%)"
+    "REGN (+33.7%)",
+    "DIS (+20.9%)",
+    "V (+16.7%)",
+    "MA (+16.3%)",
+    "PLTR (+34.0%)"
   ],
   "sectors": {
-    "HEALTHCARE": 3,
+    "HEALTHCARE": 4,
     "CONSUMER_RETAIL": 2,
     "FINANCIALS": 5,
-    "HIGH_BETA_GROWTH": 1,
     "SOFTWARE_CLOUD": 7,
-    "INDUSTRIALS_POWER": 2,
     "SEMICONDUCTORS": 7,
+    "INDUSTRIALS_POWER": 2,
     "CYBERSECURITY": 3,
     "AI_POWER_INFRA": 5
   },
   "watchlist": [
     "REGN",
     "DIS",
-    "MA",
     "V",
-    "SPOT",
+    "MA",
     "PLTR",
     "ABNB",
     "CSCO",
+    "SPGI",
     "IBM",
-    "RTX",
     "META",
     "SNPS",
+    "RTX",
+    "AMZN",
+    "TXN",
     "NVDA",
     "AVGO",
     "AMD",
     "TSM",
     "ANET",
-    "KLAC",
     "MSFT",
     "AAPL",
-    "GOOGL",
     "PANW",
     "CRWD",
     "FTNT",
@@ -78,9 +76,9 @@
     "LMT",
     "JPM",
     "GS",
-    "AXP",
     "LLY",
-    "ISRG"
+    "ISRG",
+    "BSX"
   ],
   "from_cache": false
 }
