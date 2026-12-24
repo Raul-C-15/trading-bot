@@ -1,22 +1,22 @@
 {
   "version": "v2_multisector",
-  "date": "2026-12-23",
-  "updated_at": "2026-12-23 13:46",
+  "date": "2026-12-24",
+  "updated_at": "2026-12-24 13:46",
   "count": 35,
   "hot_sectors": [
-    "HEALTHCARE (RS: +32.9%)",
-    "SOFTWARE_CLOUD (RS: +21.7%)",
-    "CONSUMER_RETAIL (RS: +17.1%)"
+    "SOFTWARE_CLOUD (RS: +20.5%)",
+    "HIGH_BETA_GROWTH (RS: +16.7%)",
+    "HEALTHCARE (RS: +14.3%)"
   ],
   "sector_avg_rs": {
-    "SOFTWARE_CLOUD": 21.74,
-    "INDUSTRIALS_POWER": 10.56,
-    "FINANCIALS": 13.14,
-    "DEFENSIVE_STAPLES": 6.74,
-    "SEMICONDUCTORS": 9.47,
-    "HEALTHCARE": 32.86,
-    "CONSUMER_RETAIL": 17.06,
-    "HIGH_BETA_GROWTH": 16.43
+    "SOFTWARE_CLOUD": 20.51,
+    "INDUSTRIALS_POWER": 11.66,
+    "FINANCIALS": 13.89,
+    "HEALTHCARE": 14.29,
+    "DEFENSIVE_STAPLES": 7.96,
+    "SEMICONDUCTORS": 6.78,
+    "CONSUMER_RETAIL": 12.72,
+    "HIGH_BETA_GROWTH": 16.73
   },
   "top_rs_added": [
     "REGN",
@@ -26,22 +26,20 @@
     "ABNB",
     "SPOT",
     "IBM",
-    "RCL",
-    "SNPS",
     "TXN"
   ],
   "top_5_rs": [
     "REGN (+32.9%)",
-    "DIS (+22.5%)",
-    "PLTR (+39.2%)",
-    "V (+14.9%)",
-    "MA (+14.3%)"
+    "DIS (+25.6%)",
+    "V (+16.2%)",
+    "MA (+16.1%)",
+    "PLTR (+32.5%)"
   ],
   "sectors": {
-    "HEALTHCARE": 1,
-    "CONSUMER_RETAIL": 3,
+    "HEALTHCARE": 3,
+    "CONSUMER_RETAIL": 2,
+    "FINANCIALS": 4,
     "SOFTWARE_CLOUD": 7,
-    "FINANCIALS": 5,
     "INDUSTRIALS_POWER": 2,
     "HIGH_BETA_GROWTH": 1,
     "DEFENSIVE_STAPLES": 1,
@@ -52,27 +50,28 @@
   "watchlist": [
     "REGN",
     "DIS",
-    "PLTR",
     "V",
     "MA",
+    "PLTR",
     "CSCO",
-    "ABNB",
     "LMT",
+    "ABNB",
     "SPOT",
-    "IBM",
     "META",
-    "SPGI",
-    "RCL",
     "AMZN",
-    "RTX",
+    "IBM",
+    "SPGI",
     "COST",
-    "SNPS",
+    "RTX",
+    "ABBV",
     "TXN",
+    "ISRG",
     "NVDA",
     "AVGO",
     "AMD",
     "TSM",
     "ANET",
+    "KLAC",
     "MSFT",
     "AAPL",
     "PANW",
@@ -83,8 +82,7 @@
     "GE",
     "PWR",
     "URI",
-    "JPM",
-    "GS"
+    "JPM"
   ],
   "from_cache": false
 }
