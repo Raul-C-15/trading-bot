@@ -1,22 +1,23 @@
 {
   "version": "v2_multisector",
-  "date": "2026-12-24",
-  "updated_at": "2026-12-24 13:46",
+  "date": "2026-12-27",
+  "updated_at": "2026-12-27 18:41",
   "count": 35,
   "hot_sectors": [
-    "SOFTWARE_CLOUD (RS: +20.5%)",
-    "HIGH_BETA_GROWTH (RS: +16.7%)",
-    "HEALTHCARE (RS: +14.3%)"
+    "SOFTWARE_CLOUD (RS: +20.1%)",
+    "HIGH_BETA_GROWTH (RS: +15.8%)",
+    "FINANCIALS (RS: +14.2%)"
   ],
   "sector_avg_rs": {
-    "SOFTWARE_CLOUD": 20.51,
-    "INDUSTRIALS_POWER": 11.66,
-    "FINANCIALS": 13.89,
-    "HEALTHCARE": 14.29,
-    "DEFENSIVE_STAPLES": 7.96,
-    "SEMICONDUCTORS": 6.78,
-    "CONSUMER_RETAIL": 12.72,
-    "HIGH_BETA_GROWTH": 16.73
+    "SOFTWARE_CLOUD": 20.15,
+    "AI_POWER_INFRA": 9.04,
+    "INDUSTRIALS_POWER": 11.27,
+    "FINANCIALS": 14.18,
+    "HEALTHCARE": 13.99,
+    "DEFENSIVE_STAPLES": 7.66,
+    "SEMICONDUCTORS": 4.9,
+    "CONSUMER_RETAIL": 12.64,
+    "HIGH_BETA_GROWTH": 15.82
   },
   "top_rs_added": [
     "REGN",
@@ -26,26 +27,27 @@
     "ABNB",
     "SPOT",
     "IBM",
+    "IOT",
     "TXN"
   ],
   "top_5_rs": [
-    "REGN (+32.9%)",
-    "DIS (+25.6%)",
-    "V (+16.2%)",
-    "MA (+16.1%)",
-    "PLTR (+32.5%)"
+    "REGN (+30.4%)",
+    "DIS (+24.7%)",
+    "V (+17.3%)",
+    "MA (+17.2%)",
+    "PLTR (+30.2%)"
   ],
   "sectors": {
     "HEALTHCARE": 3,
     "CONSUMER_RETAIL": 2,
-    "FINANCIALS": 4,
+    "FINANCIALS": 3,
     "SOFTWARE_CLOUD": 7,
     "INDUSTRIALS_POWER": 2,
     "HIGH_BETA_GROWTH": 1,
-    "DEFENSIVE_STAPLES": 1,
+    "DEFENSIVE_STAPLES": 2,
+    "AI_POWER_INFRA": 5,
     "SEMICONDUCTORS": 7,
-    "CYBERSECURITY": 3,
-    "AI_POWER_INFRA": 5
+    "CYBERSECURITY": 3
   },
   "watchlist": [
     "REGN",
@@ -57,32 +59,32 @@
     "LMT",
     "ABNB",
     "SPOT",
-    "META",
     "AMZN",
-    "IBM",
-    "SPGI",
     "COST",
+    "META",
     "RTX",
+    "IBM",
     "ABBV",
-    "TXN",
+    "SPGI",
+    "WMT",
+    "IOT",
+    "GE",
+    "AAPL",
     "ISRG",
+    "TXN",
     "NVDA",
     "AVGO",
     "AMD",
     "TSM",
     "ANET",
     "KLAC",
-    "MSFT",
-    "AAPL",
     "PANW",
     "CRWD",
     "FTNT",
     "ETN",
     "CAT",
-    "GE",
     "PWR",
-    "URI",
-    "JPM"
+    "URI"
   ],
   "from_cache": false
 }
