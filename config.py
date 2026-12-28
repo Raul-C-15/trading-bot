@@ -81,7 +81,7 @@ MAX_TOTAL_POSITIONS = 5              # Plafon absolut poziții deschise (inclusi
 MAX_POSITIONS_PER_SECTOR = 2         # Previne concentrarea pe acțiuni puternic corelate
 MAX_SINGLE_POSITION_PCT = 0.33       # Max 33% din capitalul total într-o singură acțiune
 MIN_POSITION_ALLOC_PCT = 0.12        # Nu deschide poziții fărâmițate sub 12% din capital (~$120)
-MIN_POSITION_COST_USD = 50.0         # Prag minim absolut în USD per ordin
+MIN_POSITION_COST_USD = 45.0         # Prag minim absolut în USD per ordin (compatibil cu bugetul 60% Multi-Bot)
 
 # Praguri obligatorii de Risk / Reward & Scale-Out
 MIN_RISK_REWARD_RATIO = 2.0          # Prag minim obligatoriu R:R până la ținta principală (1:2.0)
@@ -356,3 +356,147 @@ def get_sector_max_positions(sector: str) -> int:
 def get_sector_priority_bonus(sector: str) -> float:
     """Returnează bonusul structural de sector."""
     return SECTOR_PRIORITY_BONUS.get(sector.upper(), 0.0)
+
+
+# ==============================================================================
+# 8. ARHITECTURĂ MULTI-BOT PARALEL (MAIN STOCKS + MACRO ETF + CRYPTO 24/7)
+# ==============================================================================
+MULTI_BOT_ENABLED = True
+STOCKS_CAPITAL_WEIGHT = 0.60         # Main Bot (Acțiuni V2): 60% din bugetul total
+MACRO_CAPITAL_WEIGHT = 0.20          # Bot Paralel 1 (Macro ETF Trend): 20% din buget
+CRYPTO_CAPITAL_WEIGHT = 0.20         # Bot Paralel 2 (Crypto 24/7 TSM + PAXG): 20% din buget
+
+# --- Univers & Reguli Bot 1: Macro ETF Trend Following (Donchian 25 OOS-Validated) ---
+MACRO_UNIVERSE = [
+    "GLD", "SLV", "GDX", "TLT", "IEF", "USO", "DBC", "UUP",
+    "XLE", "XLU", "XLP", "DBA", "CPER", "EEM", "EFA"
+]
+MACRO_GROUP_MAP = {
+    "GLD": "PRECIOUS_METALS", "SLV": "PRECIOUS_METALS", "GDX": "PRECIOUS_METALS",
+    "TLT": "BONDS", "IEF": "BONDS",
+    "USO": "COMMODITIES_ENERGY", "DBC": "COMMODITIES_ENERGY", "XLE": "COMMODITIES_ENERGY",
+    "DBA": "COMMODITIES_ENERGY", "CPER": "COMMODITIES_ENERGY",
+    "UUP": "DEFENSIVE_FX", "XLU": "DEFENSIVE_FX", "XLP": "DEFENSIVE_FX",
+    "EEM": "GLOBAL_EQ", "EFA": "GLOBAL_EQ",
+}
+MACRO_MAX_PER_GROUP = 1
+MACRO_RISK_PER_TRADE = 0.015
+MACRO_MAX_OPEN_POSITIONS = 2
+MACRO_MAX_TOTAL_POSITIONS = 3
+MACRO_MAX_SINGLE_POSITION_PCT = 0.48
+MACRO_MIN_POSITION_ALLOC_PCT = 0.12
+MACRO_MIN_POSITION_COST_USD = 25.0
+MACRO_MIN_RR = 2.0
+MACRO_TP1_RR = 1.5
+MACRO_TP2_RR = 2.8
+MACRO_TP1_EXIT_PERCENT = 0.50
+MACRO_BE_BUFFER_PCT = 0.0025
+MACRO_TRAIL_BUFFER_PCT = 0.015
+MACRO_MIN_SL_PCT = 0.015
+MACRO_MAX_SL_PCT = 0.065
+MACRO_ATR_MULTIPLIER = 2.0
+MACRO_DONCHIAN_PERIOD = 25
+MACRO_VOL_MULT = 1.12
+MACRO_MIN_ROC60 = 3.0
+MACRO_MAX_EXT_EMA20 = 0.06
+MACRO_RSI_MIN = 52.0
+MACRO_RSI_MAX = 74.0
+MACRO_MAX_ENTRY_GAP_PCT = 0.012
+MACRO_LIMIT_SLIPPAGE_BUFFER_PCT = 0.0010
+MACRO_BACKTEST_COST_PCT = 0.0010
+MACRO_BACKTEST_COMM_USD = 0.02
+MACRO_MAX_DAILY_LOSS_PCT = 0.03
+MACRO_MAX_DRAWDOWN_PCT = 0.10
+MACRO_ML_MIN_SAMPLES = 45
+MACRO_ML_MIN_OOS_AUC = 0.55
+MACRO_ML_MIN_CONFIDENCE = 0.53
+
+# --- Univers & Reguli Bot 2: Crypto 24/7 TSM + PAXG (Donchian 15 OOS-Validated) ---
+CRYPTO_UNIVERSE = [
+    "BTC/USD", "ETH/USD", "SOL/USD", "LINK/USD",
+    "XRP/USD", "BCH/USD", "LTC/USD", "PAXG/USD"
+]
+CRYPTO_YF_MAP = {
+    "BTC/USD": "BTC-USD",
+    "ETH/USD": "ETH-USD",
+    "SOL/USD": "SOL-USD",
+    "LINK/USD": "LINK-USD",
+    "XRP/USD": "XRP-USD",
+    "BCH/USD": "BCH-USD",
+    "LTC/USD": "LTC-USD",
+    "PAXG/USD": "PAXG-USD",
+}
+CRYPTO_EXEMPT_BTC_GATE = {"PAXG/USD"}
+CRYPTO_RISK_PER_TRADE = 0.015
+CRYPTO_MAX_OPEN_POSITIONS = 2
+CRYPTO_MAX_TOTAL_POSITIONS = 3
+CRYPTO_MAX_SINGLE_POSITION_PCT = 0.48
+CRYPTO_MIN_POSITION_ALLOC_PCT = 0.12
+CRYPTO_MIN_POSITION_COST_USD = 20.0
+CRYPTO_MIN_RR = 2.0
+CRYPTO_TP1_RR = 1.5
+CRYPTO_TP2_RR = 4.0
+CRYPTO_TP1_EXIT_PERCENT = 0.50
+CRYPTO_BE_BUFFER_PCT = 0.0060
+CRYPTO_TRAIL_BUFFER_PCT = 0.020
+CRYPTO_MIN_SL_PCT = 0.018
+CRYPTO_MAX_SL_PCT = 0.140
+CRYPTO_ATR_MULTIPLIER = 2.5
+CRYPTO_DONCHIAN_PERIOD = 15
+CRYPTO_VOL_MULT = 1.05
+CRYPTO_MIN_ROC30 = 2.0
+CRYPTO_MAX_EXT_EMA20 = 0.12
+CRYPTO_MAX_ATR_PCT = 10.0
+CRYPTO_RSI_MIN = 52.0
+CRYPTO_RSI_MAX = 78.0
+CRYPTO_MAX_ENTRY_GAP_PCT = 0.020
+CRYPTO_LIMIT_SLIPPAGE_BUFFER_PCT = 0.0025
+CRYPTO_STALE_ORDER_HOURS = 12
+CRYPTO_BACKTEST_COST_PCT = 0.0025
+CRYPTO_MAX_DAILY_LOSS_PCT = 0.035
+CRYPTO_MAX_DRAWDOWN_PCT = 0.12
+CRYPTO_ML_MIN_SAMPLES = 40
+CRYPTO_ML_MIN_OOS_AUC = 0.55
+CRYPTO_ML_MIN_CONFIDENCE = 0.53
+
+_CRYPTO_COMPACT_LOOKUP = {s.replace("/", "").upper(): s for s in CRYPTO_UNIVERSE}
+_MACRO_UPPER_SET = {s.upper() for s in MACRO_UNIVERSE}
+
+
+def normalize_crypto_symbol(sym: str) -> str:
+    """Normalizează orice simbol crypto Alpaca ('BTCUSD' sau 'btc/usd') la forma 'BTC/USD'."""
+    raw = str(sym or "").strip().upper()
+    if not raw:
+        return raw
+    if "/" in raw:
+        return raw
+    if raw in _CRYPTO_COMPACT_LOOKUP:
+        return _CRYPTO_COMPACT_LOOKUP[raw]
+    if raw.endswith("USD") and len(raw) > 3:
+        return f"{raw[:-3]}/USD"
+    return raw
+
+
+def to_alpaca_position_symbol(sym: str) -> str:
+    """Convertește 'BTC/USD' -> 'BTCUSD' pentru endpoint-urile de poziții Alpaca; lasă ETF/Stocks neschimbate."""
+    raw = str(sym or "").strip().upper()
+    if "/" in raw:
+        return raw.replace("/", "")
+    return raw
+
+
+def classify_symbol_owner(sym: str) -> str:
+    """Returnează botul proprietar exclusiv al unui simbol: 'CRYPTO', 'MACRO' sau 'STOCKS'."""
+    raw = str(sym or "").strip().upper()
+    if not raw:
+        return "STOCKS"
+    if "/" in raw or raw in _CRYPTO_COMPACT_LOOKUP:
+        return "CRYPTO"
+    if raw in _MACRO_UPPER_SET:
+        return "MACRO"
+    return "STOCKS"
+
+
+def is_stocks_bot_symbol(sym: str) -> bool:
+    """Returnează True doar dacă simbolul aparține botului principal de acțiuni."""
+    return classify_symbol_owner(sym) == "STOCKS"

@@ -1,5 +1,11 @@
 {
   "account_number": "PA301KAIC",
-  "high_water_mark": 946.95,
-  "updated_at": "2026-11-25 17:19:56"
+  "budget_mode": "multi_bot_v1",
+  "baseline_bot_budget": 568.17,
+  "journal_baseline_pnl": -5811.93,
+  "high_water_mark": 568.17,
+  "daily_ref_date": "2026-12-28",
+  "daily_start_equity": 568.17,
+  "initialized_at": "2026-12-28 18:16:36",
+  "updated_at": "2026-12-28 18:16:36"
 }

@@ -176,12 +176,51 @@ class AlpacaTrader:
         except Exception:
             pass
 
+    def _sum_stocks_journal_pnl(self) -> float:
+        """Calculează PnL-ul realizat cumulativ din jurnalul principal de acțiuni."""
+        journal_file = DATA_DIR / "trade_journal.json"
+        if not journal_file.exists():
+            return 0.0
+        try:
+            items = json.loads(journal_file.read_text(encoding="utf-8"))
+            if isinstance(items, list):
+                return round(
+                    sum(
+                        float(t.get("pnl", 0.0))
+                        for t in items
+                        if config.is_stocks_bot_symbol(str(t.get("ticker", "")))
+                    ),
+                    2,
+                )
+        except Exception:
+            pass
+        return 0.0
+
+    def get_all_raw_positions(self) -> List[Any]:
+        """Returnează toate pozițiile brute de pe contul Alpaca (pentru partajarea între boți)."""
+        if not self.is_connected or not self.client:
+            return []
+        return self._api_call(self.client.get_all_positions)
+
+    def get_all_raw_open_orders(self) -> List[Any]:
+        """Returnează toate ordinele active de pe contul Alpaca (pentru partajarea între boți)."""
+        if not self.is_connected or not self.client:
+            return []
+        return self._api_call(
+            self.client.get_orders,
+            GetOrdersRequest(status=QueryOrderStatus.OPEN, limit=100),
+        )
+
     def get_portfolio_summary(self) -> Dict:
         """
         Returnează rezumatul capitalului, P&L-ul zilei și High-Water Mark-ul pentru Kill-Switch.
+        În modul `MULTI_BOT_ENABLED`, izolează complet capitalul virtual și drawdown-ul
+        botului principal de acțiuni (STOCKS) de pozițiile Macro ETF și Crypto.
         """
         if not self.is_connected or not self.client:
             cap = float(config.DEFAULT_SIMULATED_CAPITAL)
+            if getattr(config, "MULTI_BOT_ENABLED", False):
+                cap = round(cap * float(getattr(config, "STOCKS_CAPITAL_WEIGHT", 0.60)), 2)
             return {
                 "connected": False,
                 "portfolio_value": cap,
@@ -189,7 +228,9 @@ class AlpacaTrader:
                 "buying_power": cap,
                 "high_water_mark": cap,
                 "daily_loss_pct": 0.0,
+                "daily_change_pct": 0.0,
                 "drawdown_pct": 0.0,
+                "budget_mode": "multi_bot_v1" if getattr(config, "MULTI_BOT_ENABLED", False) else "single",
             }
 
         account = self._api_call(self.client.get_account)
@@ -200,6 +241,87 @@ class AlpacaTrader:
         budget_cap = float(getattr(config, "ACCOUNT_BUDGET_CAP", 0.0))
 
         meta = self._load_account_meta()
+        today_str = datetime.now().strftime("%Y-%m-%d")
+        now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        meta_dirty = False
+
+        if getattr(config, "MULTI_BOT_ENABLED", False):
+            raw_positions = []
+            try:
+                raw_positions = self.get_all_raw_positions()
+            except Exception:
+                raw_positions = []
+
+            stocks_positions = [p for p in raw_positions if config.is_stocks_bot_symbol(p.symbol)]
+            stocks_unrealized_pnl = sum(float(getattr(p, "unrealized_pl", 0.0) or 0.0) for p in stocks_positions)
+            stocks_open_mv = sum(
+                abs(float(getattr(p, "market_value", float(p.qty) * float(p.current_price)) or 0.0))
+                for p in stocks_positions
+            )
+            current_journal_pnl = self._sum_stocks_journal_pnl()
+
+            if meta.get("budget_mode") != "multi_bot_v1" or meta.get("account_number") != account.account_number:
+                capped_total = (
+                    budget_cap * 1.5
+                    if (budget_cap > 0 and raw_equity > budget_cap * 2.5)
+                    else raw_equity
+                )
+                base_total = min(raw_equity, capped_total)
+                stocks_weight = float(getattr(config, "STOCKS_CAPITAL_WEIGHT", 0.60))
+                baseline_bot_budget = round(base_total * stocks_weight, 2)
+                meta = {
+                    "account_number": account.account_number,
+                    "budget_mode": "multi_bot_v1",
+                    "baseline_bot_budget": baseline_bot_budget,
+                    "journal_baseline_pnl": current_journal_pnl,
+                    "high_water_mark": baseline_bot_budget,
+                    "daily_ref_date": today_str,
+                    "daily_start_equity": baseline_bot_budget,
+                    "initialized_at": now_str,
+                    "updated_at": now_str,
+                }
+                meta_dirty = True
+
+            baseline_bot_budget = float(meta.get("baseline_bot_budget", raw_equity * 0.60))
+            journal_baseline_pnl = float(meta.get("journal_baseline_pnl", 0.0))
+            realized_since_split = current_journal_pnl - journal_baseline_pnl
+
+            eff_equity = round(max(100.0, baseline_bot_budget + realized_since_split + stocks_unrealized_pnl), 2)
+            eff_cash = round(max(0.0, min(raw_cash, eff_equity - stocks_open_mv)), 2)
+            eff_buying_power = eff_cash
+
+            if meta.get("daily_ref_date") != today_str:
+                meta["daily_ref_date"] = today_str
+                meta["daily_start_equity"] = eff_equity
+                meta_dirty = True
+
+            daily_start = float(meta.get("daily_start_equity", eff_equity))
+            daily_change_pct = ((eff_equity - daily_start) / daily_start * 100.0) if daily_start > 0 else 0.0
+
+            prev_hwm = float(meta.get("high_water_mark", eff_equity))
+            hwm = round(max(prev_hwm, eff_equity), 2)
+            if hwm != prev_hwm:
+                meta["high_water_mark"] = hwm
+                meta["updated_at"] = now_str
+                meta_dirty = True
+
+            if meta_dirty:
+                self._save_account_meta(meta)
+
+            drawdown_pct = round(((hwm - eff_equity) / hwm) * 100.0, 2) if hwm > 0 else 0.0
+            return {
+                "connected": True,
+                "portfolio_value": eff_equity,
+                "cash": eff_cash,
+                "buying_power": eff_buying_power,
+                "raw_alpaca_equity": raw_equity,
+                "raw_alpaca_cash": raw_cash,
+                "high_water_mark": hwm,
+                "daily_change_pct": round(daily_change_pct, 2),
+                "drawdown_pct": max(0.0, drawdown_pct),
+                "status": account.status,
+                "budget_mode": "multi_bot_v1",
+            }
 
         if budget_cap > 0 and raw_equity > budget_cap * 2.5:
             if meta.get("account_number") != account.account_number or "baseline_equity" not in meta:
@@ -208,7 +330,7 @@ class AlpacaTrader:
                     "baseline_equity": raw_equity,
                     "starting_budget": budget_cap,
                     "high_water_mark": budget_cap,
-                    "initialized_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                    "initialized_at": now_str
                 }
             net_pnl = raw_equity - float(meta.get("baseline_equity", raw_equity))
             eff_equity = round(max(100.0, budget_cap + net_pnl), 2)
@@ -231,7 +353,7 @@ class AlpacaTrader:
         hwm = round(max(prev_hwm, eff_equity), 2)
         if hwm != prev_hwm or "high_water_mark" not in meta:
             meta["high_water_mark"] = hwm
-            meta["updated_at"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            meta["updated_at"] = now_str
             self._save_account_meta(meta)
 
         drawdown_pct = round(((hwm - eff_equity) / hwm) * 100.0, 2) if hwm > 0 else 0.0
@@ -242,10 +364,12 @@ class AlpacaTrader:
             "cash": eff_cash,
             "buying_power": eff_buying_power,
             "raw_alpaca_equity": raw_equity,
+            "raw_alpaca_cash": raw_cash,
             "high_water_mark": hwm,
             "daily_change_pct": round(daily_change_pct, 2),
             "drawdown_pct": max(0.0, drawdown_pct),
             "status": account.status,
+            "budget_mode": "single",
         }
 
     def check_kill_switch(self) -> Tuple[bool, str]:
@@ -278,14 +402,16 @@ class AlpacaTrader:
 
         return False, ""
 
-    def get_open_positions(self) -> List[Dict]:
-        """Returnează pozițiile deschise în prezent pe Alpaca."""
+    def get_open_positions(self, owner_filter: Optional[str] = "STOCKS") -> List[Dict]:
+        """Returnează pozițiile deschise pe Alpaca, filtrate implicit doar pentru botul principal STOCKS."""
         if not self.is_connected or not self.client:
             return []
 
-        positions = self._api_call(self.client.get_all_positions)
+        positions = self.get_all_raw_positions()
         result = []
         for p in positions:
+            if owner_filter is not None and config.classify_symbol_owner(p.symbol) != owner_filter:
+                continue
             result.append({
                 "symbol": p.symbol,
                 "qty": float(p.qty),
@@ -296,20 +422,20 @@ class AlpacaTrader:
             })
         return result
 
-    def get_open_buy_orders(self) -> List[Any]:
-        """Returnează toate ordinele de CUMPĂRARE active / în așteptare (`open` / `pending`)."""
+    def get_open_buy_orders(self, owner_filter: Optional[str] = "STOCKS") -> List[Any]:
+        """Returnează ordinele de CUMPĂRARE active, filtrate implicit doar pentru botul principal STOCKS."""
         if not self.is_connected or not self.client:
             return []
         try:
-            orders = self._api_call(
-                self.client.get_orders,
-                GetOrdersRequest(status=QueryOrderStatus.OPEN, limit=100)
-            )
+            orders = self.get_all_raw_open_orders()
             buy_orders = []
             for o in orders:
                 side = getattr(o.side, "name", str(o.side)).lower()
-                if side == "buy":
-                    buy_orders.append(o)
+                if side != "buy":
+                    continue
+                if owner_filter is not None and config.classify_symbol_owner(o.symbol) != owner_filter:
+                    continue
+                buy_orders.append(o)
             return buy_orders
         except Exception:
             return []

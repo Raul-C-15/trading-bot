@@ -78,6 +78,18 @@ def print_cockpit_dashboard(trader: AlpacaTrader):
             print(f"  📈 Poziții     : {len(positions)} deschise ({active_risk}/{config.MAX_OPEN_POSITIONS} cu risc activ)")
         except Exception:
             pass
+    if getattr(config, "MULTI_BOT_ENABLED", False):
+        try:
+            from multi_bot.macro_bot import macro_manager, macro_ml
+            from multi_bot.crypto_bot import crypto_manager, crypto_ml
+            ms = macro_manager.get_portfolio_summary(trader)
+            cs = crypto_manager.get_portfolio_summary(trader)
+            print(
+                f"  🌐 Paralel     : Macro ETF ${ms['portfolio_value']:,.2f} [ML: {macro_ml.status_summary()}] | "
+                f"Crypto 24/7 ${cs['portfolio_value']:,.2f} [ML: {crypto_ml.status_summary()}]"
+            )
+        except Exception:
+            pass
     print("=" * 78)
 
 
@@ -529,6 +541,44 @@ def run_advanced_tools_menu(trader: AlpacaTrader):
             print("Opțiune invalidă! Alege între 0 și 5.")
 
 
+def run_multibot_cockpit(trader: AlpacaTrader):
+    """Opțiunea 5: Cockpit pentru boții paraleli Macro ETF (Donchian 25) și Crypto 24/7 (TSM Donchian 15 + PAXG)."""
+    while True:
+        print("\n--- 🌐 MULTI-BOT PARALEL COCKPIT (MACRO ETF & CRYPTO 24/7) ---")
+        print("1. 🔎 Rulează Scanare Live Macro ETF + Crypto 24/7")
+        print("2. 📊 Backtest Out-of-Sample (IS 2022-2024 vs OOS 2025-2026)")
+        print("3. 🧠 Reantrenează Modelele ML (Macro ETF & Crypto 24/7)")
+        print("4. 💼 Status Bugete Virtuale, Jurnal & Regim BTC")
+        print("0. 🔙 Înapoi la Meniul Principal")
+
+        sub = input("\nAlege o opțiune (0-4): ").strip()
+        if sub == "1":
+            from multi_bot.macro_bot import run_macro_scan
+            from multi_bot.crypto_bot import run_crypto_scan
+            run_macro_scan(trader)
+            run_crypto_scan(trader)
+        elif sub == "2":
+            from crypto_runner import run_parallel_backtests
+            run_parallel_backtests()
+        elif sub == "3":
+            from multi_bot.macro_bot import ensure_macro_ml_ready
+            from multi_bot.crypto_bot import ensure_crypto_ml_ready
+            ensure_macro_ml_ready(max_age_days=0)
+            ensure_crypto_ml_ready(max_age_days=0)
+        elif sub == "4":
+            from multi_bot.macro_bot import macro_manager, macro_ml
+            from multi_bot.crypto_bot import crypto_manager, crypto_ml, get_crypto_market_regime
+            ms = macro_manager.get_portfolio_summary(trader)
+            cs = crypto_manager.get_portfolio_summary(trader)
+            creg = get_crypto_market_regime()
+            print(f"\n  🏛️ Macro ETF  : ${ms['portfolio_value']:,.2f} (Cash ${ms['cash']:,.2f} | DD {ms['drawdown_pct']:.2f}%) | ML: {macro_ml.status_summary()} | Jurnal: {macro_manager.get_journal_stats()}")
+            print(f"  🪙 Crypto 24/7: ${cs['portfolio_value']:,.2f} (Cash ${cs['cash']:,.2f} | DD {cs['drawdown_pct']:.2f}%) | Regim: {creg['regime']} (BTC ${creg['btc_price']:,.0f}) | ML: {crypto_ml.status_summary()} | Jurnal: {crypto_manager.get_journal_stats()}")
+        elif sub == "0" or sub == "":
+            break
+        else:
+            print("Opțiune invalidă! Alege între 0 și 4.")
+
+
 def main():
     trader = AlpacaTrader()
     print_cockpit_dashboard(trader)
@@ -539,10 +589,11 @@ def main():
         print("2. 🤖 Autopilot 24/7 (Rulare Autonomă în Fundal + Alerte/Execuție Telegram)")
         print("3. 📊 Backtest & Laborator Vizual în Browser (TradingView Local + Simulare Portofoliu)")
         print("4. 🛠️ Unelte Avansate & Mentenanță (Cont, Jurnal, Screener, ML, Optimizare)")
+        print("5. 🌐 Multi-Bot Parallel Cockpit: Macro ETF & Crypto 24/7 — Scan, Backtest OOS & ML")
         print("0. Ieșire")
 
         try:
-            choice = input("\nAlege o opțiune (0-4) [ENTER = 1 Scanare Smart]: ").strip()
+            choice = input("\nAlege o opțiune (0-5) [ENTER = 1 Scanare Smart]: ").strip()
         except (KeyboardInterrupt, EOFError):
             print("\nLa revedere!")
             sys.exit(0)
@@ -556,11 +607,13 @@ def main():
             run_backtest_and_lab_menu()
         elif choice == "4":
             run_advanced_tools_menu(trader)
+        elif choice == "5":
+            run_multibot_cockpit(trader)
         elif choice == "0":
             print("La revedere!")
             break
         else:
-            print("Opțiune invalidă! Alege între 0 și 4.")
+            print("Opțiune invalidă! Alege între 0 și 5.")
 
 
 if __name__ == "__main__":

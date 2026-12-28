@@ -12,6 +12,7 @@ from pathlib import Path
 from datetime import datetime, timedelta
 from typing import Dict, List, Tuple
 from tabulate import tabulate
+import config
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
 DATA_DIR.mkdir(exist_ok=True)
@@ -252,6 +253,8 @@ def sync_closed_trades_from_alpaca(trader=None) -> List[Dict]:
     new_synced = []
 
     for s in sorted(filled_sells, key=lambda x: x.filled_at or datetime.min):
+        if not config.is_stocks_bot_symbol(s.symbol):
+            continue
         order_id = str(s.id)
         if order_id in synced_order_ids:
             continue

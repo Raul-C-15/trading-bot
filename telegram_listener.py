@@ -36,7 +36,8 @@ QUICK_MENU_MARKUP = {
             {"text": "🔎 Scanează Acum", "callback_data": "CMD:SCAN"},
         ],
         [
-            {"text": "🤖 Comută Auto-Trade (ON / OFF)", "callback_data": "CMD:AUTOTRADE"},
+            {"text": "🌐 Macro & Crypto", "callback_data": "CMD:MULTIBOT"},
+            {"text": "🤖 Auto-Trade ON/OFF", "callback_data": "CMD:AUTOTRADE"},
         ],
     ]
 }
@@ -61,6 +62,8 @@ class TelegramListener:
             {"command": "positions", "description": "📂 Poziții deschise, P&L și niveluri Stop-Loss/TP"},
             {"command": "scan", "description": "🔎 Declanșează o scanare live a pieței acum"},
             {"command": "watchlist", "description": "🌟 Lista de lideri monitorizați azi"},
+            {"command": "macro", "description": "🏛️ Status & ML Bot Macro ETF (Donchian 25)"},
+            {"command": "crypto", "description": "🪙 Status, BTC Regime & ML Bot Crypto 24/7"},
             {"command": "autotrade", "description": "🤖 Activează / Dezactivează Auto-Trade-ul (ON/OFF)"},
             {"command": "help", "description": "ℹ️ Meniu rapid și lista de comenzi"},
         ]
@@ -187,6 +190,10 @@ class TelegramListener:
             self._cmd_watchlist()
         elif cmd in ("/scan", "scan"):
             self._cmd_scan()
+        elif cmd in ("/macro", "macro"):
+            self._cmd_macro()
+        elif cmd in ("/crypto", "crypto"):
+            self._cmd_crypto()
         elif cmd in ("/autotrade", "autotrade"):
             self._cmd_autotrade(arg)
         elif cmd in ("/help", "/start", "help", "meniu"):
@@ -197,10 +204,12 @@ class TelegramListener:
         msg = (
             "🤖 *MENIU DE CONTROL — SWING TRADING BOT*\n\n"
             "Poți folosi oricând următoarele comenzi sau butoanele de mai jos:\n"
-            "• `/status` — Valoare portofoliu, Cash, Ceas bursă & Regim Piață\n"
-            "• `/positions` — Poziții deschise, P&L și niveluri Stop-Loss / TP\n"
+            "• `/status` — Valoare portofoliu, Cash, Regim Piață & toți cei 3 boți\n"
+            "• `/positions` — Poziții deschise [STOCKS], [MACRO], [CRYPTO]\n"
+            "• `/macro` — Status & ML Bot Macro ETF (Donchian 25)\n"
+            "• `/crypto` — Status, Regim BTC & ML Bot Crypto 24/7\n"
             "• `/watchlist` — Liderii monitorizați azi (Smart Hybrid)\n"
-            "• `/scan` — Pornește o scanare completă a pieței acum\n"
+            "• `/scan` — Pornește scanarea tuturor celor 3 boți\n"
             f"• `/autotrade` — Comută modul de execuție (Acum: *{mode_str}*)"
         )
         send_telegram_message(msg, reply_markup=QUICK_MENU_MARKUP)
@@ -281,18 +290,43 @@ class TelegramListener:
                     f"🔓 *Deblocare automată:* {unlock_txt}\n"
                 )
 
+            parallel_lines = []
+            if getattr(config, "MULTI_BOT_ENABLED", False):
+                try:
+                    from multi_bot.macro_bot import macro_manager, macro_ml
+                    ms = macro_manager.get_portfolio_summary(self.trader)
+                    mp = len(macro_manager.get_open_positions(self.trader))
+                    parallel_lines.append(
+                        f"\n🏛️ *[PARALEL] MACRO ETF (Donchian 25)*\n"
+                        f"• Buget: `${ms['portfolio_value']:,.2f}` | Cash: `${ms['cash']:,.2f}` | Poz: `{mp}` | ML: `{macro_ml.status_summary()}`"
+                    )
+                except Exception:
+                    pass
+                try:
+                    from multi_bot.crypto_bot import crypto_manager, crypto_ml, get_crypto_market_regime
+                    cs = crypto_manager.get_portfolio_summary(self.trader)
+                    cp = len(crypto_manager.get_open_positions(self.trader))
+                    creg = get_crypto_market_regime()
+                    parallel_lines.append(
+                        f"\n🪙 *[PARALEL] CRYPTO 24/7 (TSM + PAXG)*\n"
+                        f"• Buget: `${cs['portfolio_value']:,.2f}` | Cash: `${cs['cash']:,.2f}` | Poz: `{cp}` | ML: `{crypto_ml.status_summary()}`\n"
+                        f"• Regim BTC: `{creg['regime']}` (BTC `${creg['btc_price']:,.0f}`)"
+                    )
+                except Exception:
+                    pass
+            parallel_block = "\n" + "\n".join(parallel_lines) if parallel_lines else ""
+
             msg = (
-                f"📊 *STATUS PORTOFOLIU & PIAȚĂ*\n\n"
+                f"📊 *STATUS PORTOFOLIU MULTI-BOT*\n\n"
                 f"🏛️ *Bursa SUA:* {clock_str}\n"
-                f"💰 *Valoare Portofoliu (Buget):* `${summary['portfolio_value']:,.2f}`\n"
-                f"💵 *Cash Disponibil:* `${summary['cash']:,.2f}`\n"
-                f"📂 *Poziții Deschise:* `{len(open_pos)}` (Risc activ: `{active_risk}/{config.MAX_OPEN_POSITIONS}`)\n\n"
-                f"📈 *Regim Piață:* `{regime}` (Risc: `{risk_mult:.0f}%`)\n"
-                f"🔹 *SPY:* `${spy_price:.2f}` (SMA 50: `${spy_sma50:.2f}` | SMA 200: `${spy_sma200:.2f}`)\n"
+                f"📈 *[MAIN] STOCKS V2*\n"
+                f"• Buget: `${summary['portfolio_value']:,.2f}` | Cash: `${summary['cash']:,.2f}` | Poz: `{len(open_pos)}` (Risc: `{active_risk}/{config.MAX_OPEN_POSITIONS}`)\n"
+                f"• Regim Piață: `{regime}` (Risc: `{risk_mult:.0f}%`)\n"
+                f"• SPY: `${spy_price:.2f}` (SMA50 `${spy_sma50:.2f}` | SMA200 `${spy_sma200:.2f}`)\n"
                 f"{qqq_line}"
-                f"🔹 *Volatilitate VIX:* `{vix_val:.1f}`\n"
-                f"⚙️ *Auto-Trade:* `{'ACTIVAT' if config.AUTO_TRADE else 'DEZACTIVAT (Confirmare 1-Click)'}`"
+                f"• VIX: `{vix_val:.1f}` | Auto-Trade: `{'ON' if config.AUTO_TRADE else 'OFF'}`"
                 f"{bearish_note}"
+                f"{parallel_block}"
             )
             send_telegram_message(msg, reply_markup=QUICK_MENU_MARKUP)
         except Exception as e:
@@ -300,25 +334,45 @@ class TelegramListener:
 
     def _cmd_positions(self):
         try:
-            positions = self.trader.get_open_positions()
-            if not positions:
+            all_tagged = []
+            for p in self.trader.get_open_positions(owner_filter="STOCKS"):
+                all_tagged.append(("STOCKS", p, POSITIONS_STATE_FILE))
+
+            if getattr(config, "MULTI_BOT_ENABLED", False):
+                try:
+                    from multi_bot.macro_bot import macro_manager
+                    for p in macro_manager.get_open_positions(self.trader):
+                        all_tagged.append(("MACRO", p, macro_manager.positions_state_file))
+                except Exception:
+                    pass
+                try:
+                    from multi_bot.crypto_bot import crypto_manager
+                    for p in crypto_manager.get_open_positions(self.trader):
+                        all_tagged.append(("CRYPTO", p, crypto_manager.positions_state_file))
+                except Exception:
+                    pass
+
+            if not all_tagged:
                 send_telegram_message(
-                    "📂 *Nu ai nicio poziție deschisă în acest moment.*",
+                    "📂 *Nu ai nicio poziție deschisă pe niciunul dintre cei 3 boți.*",
                     reply_markup=QUICK_MENU_MARKUP,
                 )
                 return
 
-            pos_state = {}
-            if POSITIONS_STATE_FILE.exists():
-                try:
-                    with open(POSITIONS_STATE_FILE, "r", encoding="utf-8") as f:
-                        pos_state = json.load(f)
-                except Exception:
-                    pass
-
-            lines = [f"📂 *POZIȚII ACTIVE PE ALPACA ({len(positions)})*\n"]
+            state_cache = {}
+            lines = [f"📂 *POZIȚII ACTIVE MULTI-BOT ({len(all_tagged)})*\n"]
             total_pl = 0.0
-            for p in positions:
+            for tag, p, st_file in all_tagged:
+                if st_file not in state_cache:
+                    st_data = {}
+                    if st_file.exists():
+                        try:
+                            st_data = json.loads(st_file.read_text(encoding="utf-8"))
+                        except Exception:
+                            pass
+                    state_cache[st_file] = st_data
+                pos_state = state_cache[st_file]
+
                 sym = p["symbol"]
                 qty = p["qty"]
                 entry = p["avg_entry_price"]
@@ -331,18 +385,17 @@ class TelegramListener:
                 sl = st.get("last_stop_price", st.get("current_stop", st.get("initial_stop", 0.0)))
                 tp1 = st.get("tp1", st.get("tp1_price", 0.0))
                 tp2 = st.get("tp2", st.get("tp2_price", 0.0))
-                be = "🛡️ Free-Roll (BE)" if (st.get("breakeven_active") or st.get("breakeven_moved")) else "⚡ Risc Activ"
+                be = "🛡️ BE" if (st.get("breakeven_active") or st.get("breakeven_moved")) else "⚡ Risc"
 
-                qty_str = f"{int(qty)}" if float(qty).is_integer() else f"{qty:.4f}".rstrip("0").rstrip(".")
+                qty_str = f"{int(qty)}" if float(qty).is_integer() else f"{qty:.6f}".rstrip("0").rstrip(".")
                 icon = "🟢" if pl >= 0 else "🔴"
                 sl_info = f"SL: `${sl:.2f}`" if sl else "SL: N/A"
                 if tp1 and tp2:
                     sl_info += f" | TP1: `${tp1:.2f}` | TP2: `${tp2:.2f}`"
 
                 lines.append(
-                    f"{icon} *{sym}* (`{qty_str}` acțiuni) — {be}\n"
-                    f"   • Intrare: `${entry:.2f}` -> Curent: `${curr:.2f}`\n"
-                    f"   • P&L: `${pl:+,.2f}` (`{pl_pct:+.2f}%`)\n"
+                    f"{icon} *[{tag}] {sym}* (`{qty_str}`) — {be}\n"
+                    f"   • Intrare: `${entry:.2f}` → Curent: `${curr:.2f}` | P&L: `${pl:+,.2f}` (`{pl_pct:+.2f}%`)\n"
                     f"   • {sl_info}"
                 )
 
@@ -350,6 +403,48 @@ class TelegramListener:
             send_telegram_message("\n".join(lines), reply_markup=QUICK_MENU_MARKUP)
         except Exception as e:
             send_telegram_message(f"⚠️ Eroare la citirea pozițiilor: `{e}`")
+
+    def _cmd_macro(self):
+        try:
+            from multi_bot.macro_bot import macro_manager, macro_ml
+            s = macro_manager.get_portfolio_summary(self.trader)
+            pos = macro_manager.get_open_positions(self.trader)
+            js = macro_manager.get_journal_stats()
+            msg = (
+                f"🏛️ *[PARALEL] MACRO ETF BOT (Donchian 25)*\n\n"
+                f"💰 *Buget Virtual:* `${s['portfolio_value']:,.2f}` (Cash: `${s['cash']:,.2f}` | DD: `{s['drawdown_pct']:.2f}%`)\n"
+                f"📂 *Poziții Active:* `{len(pos)}/{config.MACRO_MAX_OPEN_POSITIONS}`\n"
+                f"🧠 *Model ML:* `{macro_ml.status_summary()}`\n"
+                f"📊 *Jurnal Live:* `{js['total_trades']}` exec. | WR `{js['win_rate']}%` | PF `{js['profit_factor']}` | PnL `${js['total_pnl']:+,.2f}`\n"
+                f"🌐 *Univers (All-Weather):* `{', '.join(config.MACRO_UNIVERSE)}`"
+            )
+            send_telegram_message(msg, reply_markup=QUICK_MENU_MARKUP)
+        except Exception as e:
+            send_telegram_message(f"⚠️ Eroare status Macro ETF: `{e}`")
+
+    def _cmd_crypto(self):
+        try:
+            from multi_bot.crypto_bot import crypto_manager, crypto_ml, get_crypto_market_regime
+            s = crypto_manager.get_portfolio_summary(self.trader)
+            pos = crypto_manager.get_open_positions(self.trader)
+            js = crypto_manager.get_journal_stats()
+            reg = get_crypto_market_regime()
+            msg = (
+                f"🪙 *[PARALEL] CRYPTO 24/7 BOT (TSM Donchian 15 + PAXG)*\n\n"
+                f"💰 *Buget Virtual:* `${s['portfolio_value']:,.2f}` (Cash: `${s['cash']:,.2f}` | DD: `{s['drawdown_pct']:.2f}%`)\n"
+                f"📂 *Poziții Active:* `{len(pos)}/{config.CRYPTO_MAX_OPEN_POSITIONS}`\n"
+                f"📊 *Regim BTC:* `{reg['regime']}` (BTC `${reg['btc_price']:,.0f}` | EMA50 `${reg['btc_ema50']:,.0f}` | SMA200 `${reg['btc_sma200']:,.0f}`)\n"
+                f"🧠 *Model ML:* `{crypto_ml.status_summary()}`\n"
+                f"📜 *Jurnal Live:* `{js['total_trades']}` exec. | WR `{js['win_rate']}%` | PF `{js['profit_factor']}` | PnL `${js['total_pnl']:+,.2f}`\n"
+                f"🌐 *Univers:* `{', '.join(config.CRYPTO_UNIVERSE)}`"
+            )
+            send_telegram_message(msg, reply_markup=QUICK_MENU_MARKUP)
+        except Exception as e:
+            send_telegram_message(f"⚠️ Eroare status Crypto 24/7: `{e}`")
+
+    def _cmd_multibot(self):
+        self._cmd_macro()
+        self._cmd_crypto()
 
     def _cmd_watchlist(self):
         try:
@@ -376,11 +471,11 @@ class TelegramListener:
         def _run_bg_scan():
             self._scan_in_progress = True
             try:
-                send_telegram_message("🔎 *Scanare live pornită la cerere...* Te anunț imediat ce se finalizează!")
+                send_telegram_message("🔎 *Scanare live multi-bot pornită (Stocks + Macro ETF + Crypto 24/7)...* Te anunț imediat ce se finalizează!")
                 from scheduler import run_automated_scan
                 found = run_automated_scan(self.trader)
                 if not found:
-                    scan_msg = "✅ *Scanare finalizată:* Niciun semnal nou de cumpărare în acest moment (niciun lider Stage 2 nu se află în zona ideală de Pullback azi)."
+                    scan_msg = "✅ *Scanare multi-bot finalizată:* Niciun semnal nou Stocks în acest moment. (S-au verificat și Macro ETF & Crypto 24/7.)"
                     try:
                         from data_loader import fetch_market_regime
                         m = fetch_market_regime(config.BENCHMARK_TICKER)
@@ -423,6 +518,8 @@ class TelegramListener:
                 self._cmd_watchlist()
             elif cmd_type == "SCAN":
                 self._cmd_scan()
+            elif cmd_type == "MULTIBOT":
+                self._cmd_multibot()
             elif cmd_type == "AUTOTRADE":
                 self._cmd_autotrade()
             return

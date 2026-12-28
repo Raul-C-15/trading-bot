@@ -35,22 +35,71 @@ ALERTED_TODAY = load_telegram_state().get("alerted_today", {})
 def sync_state_to_git():
     """
     Salveaza si urca pe GitHub in timp real fisierele din data/ cand ruleaza in GitHub Actions.
-    Astfel, niciun ordin sau mutare de Stop-Loss nu se pierde intre sesiuni.
+    Astfel, niciun ordin, model ML sau mutare de Stop-Loss nu se pierde intre sesiuni.
     """
     if not os.getenv("GITHUB_ACTIONS"):
         return
     try:
         subprocess.run(["git", "config", "user.name", "Trading Bot Cloud"], check=False)
         subprocess.run(["git", "config", "user.email", "bot@users.noreply.github.com"], check=False)
-        subprocess.run(["git", "add", "data/*.json"], check=False)
+        subprocess.run(["git", "add", "data/*.json", "data/*.pkl"], check=False)
         diff = subprocess.run(["git", "diff", "--staged", "--quiet"], check=False)
         if diff.returncode != 0:
             now_utc = datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC")
             subprocess.run(["git", "commit", "-m", f"🤖 Live sync state ({now_utc}) [skip ci]"], check=False)
-            subprocess.run(["git", "pull", "--rebase", "origin", "main"], check=False)
-            subprocess.run(["git", "push"], check=False)
+            for attempt in range(3):
+                subprocess.run(["git", "pull", "--rebase", "origin", "main"], check=False)
+                push = subprocess.run(["git", "push"], check=False)
+                if push.returncode == 0:
+                    break
+                time.sleep(2 * (attempt + 1))
     except Exception:
         pass
+
+
+def _run_parallel_bots_scan(trader: AlpacaTrader):
+    """Ruleaza scanarea izolata pentru Macro ETF si Crypto 24/7 fara a afecta botul principal."""
+    if not getattr(config, "MULTI_BOT_ENABLED", False):
+        return
+    now_str = datetime.now().strftime("%H:%M:%S")
+    try:
+        from multi_bot.macro_bot import run_macro_scan
+        run_macro_scan(trader)
+    except Exception as e:
+        print(f"[{now_str}] ⚠️ Eroare Macro ETF scan: {e}")
+
+    try:
+        from multi_bot.crypto_bot import run_crypto_scan
+        run_crypto_scan(trader)
+    except Exception as e:
+        print(f"[{now_str}] ⚠️ Eroare Crypto 24/7 scan: {e}")
+
+
+def _get_parallel_bots_status_block(trader: AlpacaTrader) -> str:
+    """Genereaza un rezumat compact pe 2-3 randuri pentru rapoartele Telegram Pre-Market/EOD/Weekend."""
+    if not getattr(config, "MULTI_BOT_ENABLED", False):
+        return ""
+    lines = []
+    try:
+        from multi_bot.macro_bot import macro_manager, macro_ml
+        ms = macro_manager.get_portfolio_summary(trader)
+        mp = len(macro_manager.get_open_positions(trader))
+        lines.append(
+            f"🏛️ *Macro ETF:* `${ms['portfolio_value']:,.2f}` (Cash `${ms['cash']:,.2f}` | Poz `{mp}` | ML `{macro_ml.status_summary()}`)"
+        )
+    except Exception:
+        pass
+    try:
+        from multi_bot.crypto_bot import crypto_manager, crypto_ml, get_crypto_market_regime
+        cs = crypto_manager.get_portfolio_summary(trader)
+        cp = len(crypto_manager.get_open_positions(trader))
+        creg = get_crypto_market_regime()
+        lines.append(
+            f"🪙 *Crypto 24/7:* `${cs['portfolio_value']:,.2f}` (Cash `${cs['cash']:,.2f}` | Poz `{cp}` | `{creg['regime']}` | ML `{crypto_ml.status_summary()}`)"
+        )
+    except Exception:
+        pass
+    return ("\n" + "\n".join(lines) + "\n") if lines else ""
 
 
 def _check_and_notify_regime_transition(market: dict) -> None:
@@ -160,7 +209,7 @@ def run_automated_scan(trader: AlpacaTrader):
     except Exception as e:
         print(f"[{now_str}] ⚠️ Eroare Position Manager: {e}")
 
-    # 1. Verificare Kill-Switch Automat (Pierdere Zilnica / Drawdown Maxim)
+    # 1. Verificare Kill-Switch Automat (Pierdere Zilnica / Drawdown Maxim) — izolat doar pe Stocks
     ks_active, ks_msg = trader.check_kill_switch()
     if ks_active:
         print(f"[{now_str}] {ks_msg}")
@@ -168,6 +217,8 @@ def run_automated_scan(trader: AlpacaTrader):
             send_telegram_message(ks_msg)
             ALERTED_TODAY["_KILL_SWITCH_"] = today_str
             save_telegram_state(alerted_today=ALERTED_TODAY)
+        _run_parallel_bots_scan(trader)
+        sync_state_to_git()
         return 0
 
     # 1.5. Verificare Regim de Piata Multi-Tier pe lumanari inchise (SPY + QQQ + VIX)
@@ -178,8 +229,9 @@ def run_automated_scan(trader: AlpacaTrader):
             print(
                 f"[{now_str}] ⚠️ Piata este in regim defensiv BEARISH "
                 f"(SPY=${market['price']} | SMA50=${market.get('sma_50', 0)} | SMA200=${market['sma_200']} | VIX={market.get('vix', 0)}). "
-                f"Capital protejat 100% in Cash."
+                f"Capital Stocks protejat 100% in Cash; se scaneaza in continuare Macro ETF & Crypto."
             )
+            _run_parallel_bots_scan(trader)
             sync_state_to_git()
             return 0
         regime = market.get("regime", "POWER_TREND")
@@ -287,10 +339,12 @@ def run_automated_scan(trader: AlpacaTrader):
                     open_symbols.add(ticker)
                     sector_exposure[sec] = sector_exposure.get(sec, 0) + 1
                     active_risk_count += 1
+        _run_parallel_bots_scan(trader)
         sync_state_to_git()
         return len(buy_signals)
     else:
         print(f"[{now_str}] ℹ️ Niciun semnal nou in aceasta runda.")
+        _run_parallel_bots_scan(trader)
         sync_state_to_git()
         return 0
 
@@ -362,13 +416,15 @@ def run_premarket_briefing(trader: AlpacaTrader):
             f"⏱️ _Scanarea începe după Buffer-ul de Deschidere (16:45 RO), la fiecare {config.SCAN_INTERVAL_MINUTES} minute!_"
         )
 
+    parallel_block = _get_parallel_bots_status_block(trader)
     send_telegram_message(
         f"🌅 *BRIEFING PRE-MARKET — DESCHIDEREA BURSEI SUA*\n\n"
-        f"💰 *Portofoliu:* `${summary['portfolio_value']:,.2f}` (Cash: `${summary['cash']:,.2f}`)\n"
-        f"📂 *Poziții Deschise:* `{len(open_pos)}` active\n"
+        f"💰 *[MAIN] Portofoliu Stocks:* `${summary['portfolio_value']:,.2f}` (Cash: `${summary['cash']:,.2f}`)\n"
+        f"📂 *Poziții Stocks:* `{len(open_pos)}` active\n"
         f"📊 *Regim Piață:* {regime_str}\n"
         f"{earn_block}"
-        f"🌟 *Top Lideri Monitorizați Azi:* `{wl_preview}...`\n\n"
+        f"🌟 *Top Lideri Monitorizați Azi:* `{wl_preview}...`\n"
+        f"{parallel_block}\n"
         f"{action_footer}",
         reply_markup=QUICK_MENU_MARKUP,
     )
@@ -411,14 +467,15 @@ def run_eod_report(trader: AlpacaTrader):
 
     pos_summary = "\n".join(pos_lines) if pos_lines else "  • _Nicio poziție deschisă peste noapte (100% Cash)_"
 
+    parallel_block = _get_parallel_bots_status_block(trader)
     send_telegram_message(
         f"🔔 *RAPORT ÎNCHIDERE BURSĂ SUA (END-OF-DAY)*\n\n"
-        f"💰 *Valoare Portofoliu:* `${summary['portfolio_value']:,.2f}`\n"
-        f"💵 *Cash Disponibil:* `${summary['cash']:,.2f}`\n"
-        f"📈 *P&L Nerealizat Poziții:* `${total_unrealized:+,.2f}`\n"
-        f"🛡️ *Poziții Peste Noapte ({len(open_pos)} | Risc Activ: {active_risk}/{config.MAX_OPEN_POSITIONS}):*\n"
-        f"{pos_summary}\n\n"
-        f"🌙 _Bursa s-a închis. Ne revedem mâine la 16:15 pentru Briefing-ul Pre-Market!_",
+        f"💰 *[MAIN] Valoare Stocks:* `${summary['portfolio_value']:,.2f}` (Cash: `${summary['cash']:,.2f}`)\n"
+        f"📈 *P&L Nerealizat Stocks:* `${total_unrealized:+,.2f}`\n"
+        f"🛡️ *Poziții Stocks ({len(open_pos)} | Risc Activ: {active_risk}/{config.MAX_OPEN_POSITIONS}):*\n"
+        f"{pos_summary}\n"
+        f"{parallel_block}\n"
+        f"🌙 _Bursa SUA s-a închis. Botul Crypto 24/7 continuă monitorizarea peste noapte!_",
         reply_markup=QUICK_MENU_MARKUP,
     )
     ALERTED_TODAY["_EOD_SENT_"] = today_str
@@ -458,6 +515,21 @@ def run_weekend_maintenance(trader: AlpacaTrader):
     except Exception as e:
         print(f"⚠️ Eroare reantrenare ML: {e}")
 
+    # 2.5. Reantrenare ML & sincronizare jurnale pentru boții paraleli (Macro ETF & Crypto 24/7)
+    try:
+        from multi_bot.macro_bot import ensure_macro_ml_ready, macro_manager
+        macro_manager.sync_closed_trades(trader)
+        ensure_macro_ml_ready(max_age_days=0)
+    except Exception as e:
+        print(f"⚠️ Eroare mentenanță Macro ETF: {e}")
+
+    try:
+        from multi_bot.crypto_bot import ensure_crypto_ml_ready, crypto_manager
+        crypto_manager.sync_closed_trades(trader)
+        ensure_crypto_ml_ready(max_age_days=0)
+    except Exception as e:
+        print(f"⚠️ Eroare mentenanță Crypto 24/7: {e}")
+
     # 3. Actualizare Watchlist Lideri
     wl_preview = "N/A"
     try:
@@ -478,14 +550,16 @@ def run_weekend_maintenance(trader: AlpacaTrader):
     summary = trader.get_portfolio_summary()
     open_pos = trader.get_open_positions()
 
+    parallel_block = _get_parallel_bots_status_block(trader)
     send_telegram_message(
         f"📅 *RAPORT DE WEEKEND & PREGĂTIRE LUNI*\n\n"
-        f"💰 *Valoare Portofoliu:* `${summary['portfolio_value']:,.2f}` (Cash: `${summary['cash']:,.2f}`)\n"
-        f"📂 *Poziții Active:* `{len(open_pos)}` deschise\n"
+        f"💰 *[MAIN] Valoare Stocks:* `${summary['portfolio_value']:,.2f}` (Cash: `${summary['cash']:,.2f}`)\n"
+        f"📂 *Poziții Stocks:* `{len(open_pos)}` deschise\n"
         f"📊 *Regim Piață:* {regime_str}\n"
-        f"🧠 *Model ML Reantrenat:* {ml_info}\n"
-        f"🌟 *Top Lideri Săptămâna Viitoare:* `{wl_preview}`\n\n"
-        f"✅ _Botul este optimizat și pregătit pentru deschiderea de Luni, 16:15!_",
+        f"🧠 *ML Stocks Reantrenat:* {ml_info}\n"
+        f"🌟 *Top Lideri Săptămâna Viitoare:* `{wl_preview}`\n"
+        f"{parallel_block}\n"
+        f"✅ _Toți cei 3 boți și modelele ML sunt actualizați și pregătiți pentru săptămâna nouă!_",
         reply_markup=QUICK_MENU_MARKUP,
     )
     sync_state_to_git()
@@ -676,10 +750,25 @@ def run_cloud_session(trader: AlpacaTrader, force: bool = False, max_minutes: in
 
                     from position_manager import run_position_manager
                     pm_actions = run_position_manager(trader)
+                    need_sync = bool(pm_actions)
                     if pm_actions:
                         for act in pm_actions:
                             now_pm = datetime.now().strftime("%H:%M:%S")
                             print(f"[{now_pm}] 🛡️ {act['symbol']}: {act['action']} ACTIVAT -> Stop/Exit la ${act['new_stop']:.2f}")
+                    if getattr(config, "MULTI_BOT_ENABLED", False):
+                        try:
+                            from multi_bot.macro_bot import run_macro_position_check
+                            if run_macro_position_check(trader):
+                                need_sync = True
+                        except Exception:
+                            pass
+                        try:
+                            from multi_bot.crypto_bot import run_crypto_position_check
+                            if run_crypto_position_check(trader):
+                                need_sync = True
+                        except Exception:
+                            pass
+                    if need_sync:
                         sync_state_to_git()
                 except Exception:
                     pass
@@ -710,9 +799,15 @@ def main():
     parser.add_argument("--weekend", action="store_true", help="Ruleaza mentenanta si raportul de weekend")
     parser.add_argument("--premarket", action="store_true", help="Trimite Briefing-ul Pre-Market")
     parser.add_argument("--eod", action="store_true", help="Trimite Raportul de Inchidere Bursa (End-of-Day)")
+    parser.add_argument("--crypto-once", action="store_true", help="Ruleaza un ciclu Crypto 24/7 izolat")
     parser.add_argument("--force", action="store_true", help="Ruleaza o scanare de test chiar daca bursa este inchisa")
     parser.add_argument("--max-minutes", type=int, default=330, help="Durata maxima a sesiunii Cloud in minute (default: 330)")
     args = parser.parse_args()
+
+    if args.crypto_once:
+        from crypto_runner import run_crypto_once
+        run_crypto_once(poll_telegram=True)
+        return
 
     trader = AlpacaTrader()
 
